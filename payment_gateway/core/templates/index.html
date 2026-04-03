@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Gateway with Refund & Status</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+
+        .btn {
+            background: #667eea;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s;
+        }
+
+        .btn:hover {
+            background: #5568d3;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        .btn-info {
+            background: #3498db;
+        }
+
+        .btn-info:hover {
+            background: #2980b9;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .payment-list {
+            margin-top: 20px;
+        }
+
+        .payment-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .status-created {
+            background: #ffeaa7;
+            color: #2d3436;
+        }
+
+        .status-captured {
+            background: #55efc4;
+            color: #00b894;
+        }
+
+        .status-refunded {
+            background: #fab1a0;
+            color: #d63031;
+        }
+
+        .status-partial_refund {
+            background: #fdcb6e;
+            color: #e17055;
+        }
+
+        .status-failed {
+            background: #ff7675;
+            color: #d63031;
+        }
+
+        .flex {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .result {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 5px;
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .error {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        @media (max-width: 768px) {
+            .card {
+                padding: 20px;
+            }
+
+            .flex {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>🔐 Payment Gateway Integration</h1>
+            <p style="color: #666; margin-bottom: 20px;">Complete payment solution with refund & status tracking</p>
+
+            <!-- Payment Section -->
+            <h2>💳 Make Payment</h2>
+            <div class="input-group">
+                <label for="amount">Amount (₹)</label>
+                <input type="number" id="amount" value="50" min="1">
+            </div>
+            <div class="input-group">
+                <label for="name">Name</label>
+                <input type="text" id="name" value="EDWIN" placeholder="Enter your name">
+            </div>
+            <div class="input-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" value="eddd@gmail.com" placeholder="Enter your email">
+            </div>
+            <div class="input-group">
+                <label for="contact">Contact</label>
+                <input type="tel" id="contact" value="8544854484" placeholder="Enter contact number">
+            </div>
+            <button id="rzp-button1" class="btn">Pay with Razorpay</button>
+        </div>
+
+        <!-- Payment Status Check -->
+        <div class="card">
+            <h2>🔍 Check Payment Status</h2>
+            <div class="input-group">
+                <label for="order-id">Order ID</label>
+                <input type="text" id="order-id" placeholder="Enter Razorpay Order ID">
+            </div>
+            <button onclick="checkPaymentStatus()" class="btn btn-info">Check Status</button>
+            <div id="status-result"></div>
+        </div>
+
+        <!-- Refund Section -->
+        <div class="card">
+            <h2>💸 Initiate Refund</h2>
+            <div class="input-group">
+                <label for="payment-id">Payment ID</label>
+                <input type="text" id="payment-id" placeholder="Enter Razorpay Payment ID">
+            </div>
+            <div class="input-group">
+                <label for="refund-amount">Refund Amount (₹) - Leave empty for full refund</label>
+                <input type="number" id="refund-amount" placeholder="Enter amount to refund" min="1">
+            </div>
+            <button onclick="initiateRefund()" class="btn btn-danger">Initiate Refund</button>
+            <div id="refund-result"></div>
+        </div>
+
+        <!-- List Payments -->
+        <div class="card">
+            <h2>📋 Recent Payments</h2>
+            <div class="flex">
+                <button onclick="listPayments()" class="btn btn-info">Refresh List</button>
+                <button onclick="listPayments('captured')" class="btn btn-info">Captured Only</button>
+                <button onclick="listPayments('refunded')" class="btn btn-info">Refunded Only</button>
+            </div>
+            <div id="payments-list" class="payment-list"></div>
+        </div>
+    </div>
+
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <script>
+        // Make Payment
+        document.getElementById('rzp-button1').onclick = async function (e) {
+            e.preventDefault();
+            
+            const amount = document.getElementById('amount').value;
+            const name = document.getElementById('name').value;
+            const email = document.getElementById('email').value;
+            const contact = document.getElementById('contact').value;
+
+            try {
+                const response = await fetch('/create_order/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        amount: amount,
+                        name: name,
+                        email: email,
+                        contact: contact
+                    })
+                });
+
+                const responseData = await response.json();
+
+                var options = {
+                    "key": responseData.razorpay_key,
+                    "amount": responseData.amount,
+                    "currency": "INR",
+                    "name": "Acme Corp",
+                    "description": "Test Transaction",
+                    "image": "https://example.com/your_logo",
+                    "order_id": responseData.razorpay_order_id,
+                    "callback_url": window.location.origin + "/payment_handler/",
+                    "prefill": {
+                        "name": name,
+                        "email": email,
+                        "contact": contact
+                    },
+                    "notes": {
+                        "address": "Razorpay Corporate Office"
+                    },
+                    "theme": {
+                        "color": "#667eea"
+                    }
+                };
+
+                var rzp1 = new Razorpay(options);
+                rzp1.open();
+            } catch (error) {
+                alert('Error creating payment: ' + error.message);
+            }
+        }
+
+        // Check Payment Status
+        async function checkPaymentStatus() {
+            const orderId = document.getElementById('order-id').value;
+            const resultDiv = document.getElementById('status-result');
+
+            if (!orderId) {
+                resultDiv.innerHTML = '<div class="result error">Please enter an Order ID</div>';
+                return;
+            }
+
+            try {
+                const response = await fetch(`/payment_status/${orderId}/`);
+                const data = await response.json();
+
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <div class="result">
+                            <h3>Payment Details</h3>
+                            <p><strong>Order ID:</strong> ${data.order_id}</p>
+                            <p><strong>Payment ID:</strong> ${data.payment_id || 'N/A'}</p>
+                            <p><strong>Amount:</strong> ₹${data.amount}</p>
+                            <p><strong>Status:</strong> <span class="status-badge status-${data.status}">${data.status.toUpperCase()}</span></p>
+                            <p><strong>Refunded Amount:</strong> ₹${data.refund_amount}</p>
+                            <p><strong>Customer:</strong> ${data.customer_name} (${data.customer_email})</p>
+                            <p><strong>Created:</strong> ${new Date(data.created_at).toLocaleString()}</p>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<div class="result error">${data.error}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="result error">Error: ${error.message}</div>`;
+            }
+        }
+
+        // Initiate Refund
+        async function initiateRefund() {
+            const paymentId = document.getElementById('payment-id').value;
+            const refundAmount = document.getElementById('refund-amount').value;
+            const resultDiv = document.getElementById('refund-result');
+
+            if (!paymentId) {
+                resultDiv.innerHTML = '<div class="result error">Please enter a Payment ID</div>';
+                return;
+            }
+
+            try {
+                const requestBody = {
+                    payment_id: paymentId
+                };
+
+                if (refundAmount) {
+                    requestBody.amount = refundAmount;
+                }
+
+                const response = await fetch('/initiate_refund/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <div class="result">
+                            <h3>✅ Refund Successful</h3>
+                            <p><strong>Refund ID:</strong> ${data.refund_id}</p>
+                            <p><strong>Amount Refunded:</strong> ₹${data.amount_refunded}</p>
+                            <p><strong>Total Refunded:</strong> ₹${data.total_refunded}</p>
+                            <p><strong>Status:</strong> ${data.status}</p>
+                        </div>
+                    `;
+                    // Refresh payment list
+                    listPayments();
+                } else {
+                    resultDiv.innerHTML = `<div class="result error">❌ ${data.error}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="result error">Error: ${error.message}</div>`;
+            }
+        }
+
+        // List Payments
+        async function listPayments(status = null) {
+            const listDiv = document.getElementById('payments-list');
+            listDiv.innerHTML = '<p>Loading...</p>';
+
+            try {
+                let url = '/list_payments/';
+                if (status) {
+                    url += `?status=${status}`;
+                }
+
+                const response = await fetch(url);
+                const data = await response.json();
+
+                if (response.ok && data.payments.length > 0) {
+                    let html = `<p style="margin-bottom: 10px;"><strong>Total: ${data.count} payments</strong></p>`;
+                    
+                    data.payments.forEach(payment => {
+                        html += `
+                            <div class="payment-item">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <div>
+                                        <p><strong>Order:</strong> ${payment.order_id}</p>
+                                        <p><strong>Amount:</strong> ₹${payment.amount} 
+                                        ${payment.refund_amount > 0 ? `(Refunded: ₹${payment.refund_amount})` : ''}</p>
+                                        <p><strong>Customer:</strong> ${payment.customer_name || 'N/A'}</p>
+                                        <p><strong>Date:</strong> ${new Date(payment.created_at).toLocaleString()}</p>
+                                    </div>
+                                    <span class="status-badge status-${payment.status}">${payment.status.toUpperCase()}</span>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    
+                    listDiv.innerHTML = html;
+                } else {
+                    listDiv.innerHTML = '<p>No payments found</p>';
+                }
+            } catch (error) {
+                listDiv.innerHTML = `<p style="color: red;">Error: ${error.message}</p>`;
+            }
+        }
+
+        // Load payments on page load
+        window.onload = function() {
+            listPayments();
+        };
+    </script>
+</body>
+
+</html>
